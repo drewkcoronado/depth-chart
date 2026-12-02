@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Depth Chart</title>
+    <meta name="description" content="A daily college football rarity trivia game. Name the players nobody else remembers." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Graduate&family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <header class="scoreboard">
+      <div class="wordmark">Depth Chart</div>
+      <div class="board">
+        <div class="cell"><span class="lbl">Q</span><span class="led" id="qnum">1/1</span></div>
+        <div class="cell"><span class="lbl">Score</span><span class="led" id="score">0</span></div>
+      </div>
+    </header>
+
+    <main class="field">
+      <section class="card" id="card">
+        <p class="kicker" id="kicker">Prototype question</p>
+        <h1 class="prompt" id="prompt"></h1>
+        <p class="detail" id="detail"></p>
+
+        <div class="clock" id="clock" hidden>
+          <div class="clock-track"><div class="clock-fill" id="clockFill"></div></div>
+          <span class="clock-num" id="clockNum">25</span>
+        </div>
+
+        <div id="startArea" class="start-area">
+          <p class="howto">25 seconds. 3 guesses. Any correct player scores, but the rarer the name, the more points.</p>
+          <button class="btn primary" id="startBtn" type="button">Kick off</button>
+        </div>
+
+        <form id="guessForm" class="guess" autocomplete="off" hidden>
+          <div class="downs" id="downs" aria-label="Guesses left"></div>
+          <div class="combo">
+            <input id="guessInput" type="text" placeholder="Type a player's name"
+              autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false"
+              role="combobox" aria-expanded="false" aria-controls="suggestions" aria-autocomplete="list" />
+            <button class="btn primary" type="submit">Guess</button>
+            <ul id="suggestions" class="suggestions" role="listbox" hidden></ul>
+          </div>
+          <p class="feedback" id="feedback" aria-live="polite"></p>
+        </form>
+
+        <div id="result" class="result" hidden></div>
+      </section>
+      <p class="footnote">Prototype · sample question with hand-entered data</p>
+    </main>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

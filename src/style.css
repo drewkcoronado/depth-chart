@@ -1,0 +1,140 @@
+/* VOICE  occasion: a game, bold and fun but clean
+   IDEA   a stadium on game day: scoreboard up top, the card sits on the turf
+   PICTURE the question card itself, with a play-clock bar and three footballs for guesses
+   COLOUR turf green ground, chalk white, scoreboard black, goalpost yellow accent, flag red for misses
+   TYPE   Graduate (varsity lettering) + Barlow / Barlow Condensed for numbers
+   LAYOUT one column, card centred under the scoreboard; same on phone */
+
+:root {
+  color-scheme: dark;
+  --turf: #1d6b3a;
+  --turf-dark: #155230;
+  --chalk: #f7f5ee;
+  --ink: #111611;
+  --muted: #5d665e;
+  --board: #0d0f0d;
+  --gold: #ffcc1f;
+  --flag: #e2382b;
+  --line: #d9dccf;
+  --starter: #8a9389;
+  --second: #2f7dd1;
+  --third: #8b4fd6;
+  --walkon: #e8590c;
+  --gutter: max(16px, 5vw);
+}
+
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  font: 16px/1.5 Barlow, system-ui, sans-serif;
+  color: var(--chalk);
+  background:
+    repeating-linear-gradient(180deg, transparent 0 78px, rgba(255,255,255,.16) 78px 81px),
+    repeating-linear-gradient(180deg, var(--turf) 0 160px, var(--turf-dark) 160px 320px);
+  overflow-x: clip;
+}
+
+/* ---------- scoreboard ---------- */
+.scoreboard {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: var(--board);
+  padding: calc(10px + env(safe-area-inset-top, 0px)) max(var(--gutter), env(safe-area-inset-right, 0px)) 10px max(var(--gutter), env(safe-area-inset-left, 0px));
+  border-bottom: 4px solid var(--gold);
+}
+.wordmark { font: 400 clamp(20px, 5vw, 28px)/1 Graduate, serif; color: var(--gold); letter-spacing: .02em; }
+.board { display: flex; gap: 8px; }
+.cell { display: flex; flex-direction: column; align-items: center; background: #1b1f1b; border-radius: 6px; padding: 4px 12px; }
+.lbl { font: 600 12px/1.2 'Barlow Condensed', sans-serif; color: #a7ada6; }
+.led { font: 700 24px/1 'Barlow Condensed', sans-serif; color: var(--gold); font-variant-numeric: tabular-nums; min-width: 2.2ch; text-align: center; }
+
+/* ---------- field + card ---------- */
+.field { padding: 24px var(--gutter) 40px; max-width: 640px; margin: 0 auto; }
+.card {
+  background: var(--chalk); color: var(--ink);
+  border-radius: 14px; padding: 22px clamp(16px, 4vw, 28px) 24px;
+  box-shadow: 0 6px 0 rgba(0,0,0,.25);
+}
+.card.timeup { outline: 4px solid var(--flag); }
+.kicker { margin: 0 0 6px; font: 700 14px/1 'Barlow Condensed', sans-serif; color: var(--turf); }
+.prompt { margin: 0; font: 400 clamp(24px, 6vw, 32px)/1.15 Graduate, serif; letter-spacing: -.01em; }
+.detail { margin: 8px 0 0; color: var(--muted); }
+
+/* play clock */
+.clock { display: flex; align-items: center; gap: 12px; margin-top: 18px; }
+.clock-track { flex: 1; height: 14px; background: #e3e5dc; border-radius: 7px; overflow: hidden; }
+.clock-fill { height: 100%; background: var(--turf); transform-origin: left; }
+.clock-num { font: 700 30px/1 'Barlow Condensed', sans-serif; width: 2ch; text-align: right; font-variant-numeric: tabular-nums; }
+.clock.hurry .clock-fill { background: var(--flag); }
+.clock.hurry .clock-num { color: var(--flag); }
+
+.start-area { margin-top: 20px; }
+.howto { margin: 0 0 14px; }
+
+/* guesses shown as footballs */
+.downs { display: flex; align-items: center; gap: 6px; margin: 16px 0 10px; }
+.ball { width: 26px; height: 16px; border-radius: 50%; background: #8b4a22; position: relative; }
+.ball::after { content: ''; position: absolute; left: 8px; right: 8px; top: 7px; height: 2px; background: #fff; }
+.ball.used { background: #d4d6cd; }
+.ball.used::after { background: transparent; }
+.downs-lbl { margin-left: 6px; font: 600 15px/1 'Barlow Condensed', sans-serif; color: var(--muted); }
+
+/* input + dropdown */
+.combo { position: relative; display: flex; gap: 8px; }
+.combo input {
+  flex: 1; font: 600 17px/1.2 Barlow, sans-serif; padding: 12px 14px; min-height: 48px;
+  border: 2px solid var(--ink); border-radius: 10px; background: #fff; color: var(--ink);
+}
+.combo input:focus { outline: 3px solid var(--gold); outline-offset: 1px; }
+.suggestions {
+  position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 6px);
+  margin: 0; padding: 4px; list-style: none; background: #fff; color: var(--ink);
+  border: 2px solid var(--ink); border-radius: 10px; box-shadow: 0 8px 20px rgba(0,0,0,.18);
+}
+.sugg { display: flex; justify-content: space-between; gap: 12px; padding: 10px 10px; border-radius: 6px; cursor: pointer; }
+.sugg:hover, .sugg.active { background: #eef3e6; }
+.sugg-name { font-weight: 700; }
+.sugg-school { color: var(--muted); font-size: 14px; text-align: right; }
+
+.feedback { min-height: 1.5em; margin: 10px 0 0; font-weight: 600; }
+.feedback.bad { color: var(--flag); }
+.feedback.warn { color: #9a6500; }
+
+/* buttons */
+.btn {
+  font: 700 18px/1 'Barlow Condensed', sans-serif; padding: 12px 20px; min-height: 48px;
+  border: 2px solid var(--ink); border-radius: 10px; background: #fff; color: var(--ink); cursor: pointer;
+}
+.btn.primary { background: var(--gold); }
+.btn:hover { filter: brightness(.96); }
+.btn:active { transform: translateY(1px); }
+
+/* results */
+.result { margin-top: 18px; }
+.result-head { margin: 0 0 10px; font: 700 20px/1.2 'Barlow Condensed', sans-serif; color: var(--turf); }
+.result-head.miss { color: var(--flag); }
+.result-sub { margin: 22px 0 8px; font: 700 17px/1.2 'Barlow Condensed', sans-serif; }
+.missed { margin: 0 0 12px; padding: 0; list-style: none; display: grid; gap: 6px; }
+.tier-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 12px; border-radius: 10px; background: #fff; border: 1px solid var(--line);
+  border-left: 6px solid var(--tc);
+}
+.tier-row.big { padding: 14px 16px; border-width: 2px 2px 2px 10px; border-color: var(--tc); }
+.tier-row.big .who-name { font-size: 22px; }
+.tier-starter { --tc: var(--starter); }
+.tier-second { --tc: var(--second); }
+.tier-third { --tc: var(--third); }
+.tier-walkon { --tc: var(--walkon); }
+.who { display: flex; flex-direction: column; }
+.who-name { font-weight: 700; }
+.who-school { color: var(--muted); font-size: 14px; }
+.badge { display: flex; flex-direction: column; align-items: flex-end; white-space: nowrap; }
+.badge-tier { font: 700 15px/1.1 'Barlow Condensed', sans-serif; color: var(--tc); }
+.badge-pts { font: 700 22px/1.1 'Barlow Condensed', sans-serif; font-variant-numeric: tabular-nums; }
+.small { color: var(--muted); font-size: 14px; }
+.footnote { text-align: center; color: rgba(255,255,255,.75); font-size: 13px; margin-top: 16px; }
+
+.shake { animation: shake .35s; }
+@keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+@media (prefers-reduced-motion: reduce) { .shake { animation: none; } }
