@@ -8,10 +8,10 @@
 // Nothing else in the game needs to change.
 
 export const TIERS = [
-  { key: 'starter', label: 'Starter', min: 1 },
-  { key: 'second', label: '2nd String', min: 26 },
-  { key: 'third', label: '3rd String', min: 51 },
-  { key: 'walkon', label: 'Walk-On', min: 76 },
+  { key: 'starter', label: 'Starter', plural: 'Starters', short: 'Starter', min: 1 },
+  { key: 'second', label: '2nd String', plural: '2nd Stringers', short: '2nd', min: 26 },
+  { key: 'third', label: '3rd String', plural: '3rd Stringers', short: '3rd', min: 51 },
+  { key: 'walkon', label: 'Walk-On', plural: 'Walk-Ons', short: 'Walk-on', min: 76 },
 ];
 
 export const fameRarity = {

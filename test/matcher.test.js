@@ -2,47 +2,40 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createMatcher } from '../src/lib/matcher.js';
-import { players, nicknames } from '../src/data/prototype.js';
+import { players, nicknames } from '../src/data/sample.js';
 
 const m = createMatcher(players, nicknames);
-const resolved = (text) => {
-  const r = m.resolve(text);
-  return r.status === 'ok' ? r.player.name : r.status;
-};
+const exact = (text) => { const r = m.resolve(text); return r.status === 'exact' ? r.player.name : r.status; };
+const suggests = (text) => { const r = m.resolve(text); return r.status === 'suggest' ? r.options.map((p) => p.name) : r.status; };
 
-test('forgives typos, punctuation and spelling-by-ear', () => {
-  assert.equal(resolved('bo nicks'), 'Bo Nix');
-  assert.equal(resolved('joe buro'), 'Joe Burrow');
-  assert.equal(resolved('a.j. mccarron'), 'AJ McCarron');
-  assert.equal(resolved('Tua Tagovailo'), 'Tua Tagovailoa');
-  assert.equal(resolved('andre woodson'), 'André Woodson');
-  assert.equal(resolved('manzeil'), 'Johnny Manziel');
-  assert.equal(resolved('matt stafford'), 'Matthew Stafford');
+test('exact names count straight away, ignoring case and punctuation', () => {
+  assert.equal(exact('joe burrow'), 'Joe Burrow');
+  assert.equal(exact('a.j. mccarron'), 'AJ McCarron');
+  assert.equal(exact('Andre Woodson'), 'André Woodson');
+  assert.equal(exact('cj stroud'), 'C.J. Stroud');
+  assert.equal(exact('rg3'), 'Robert Griffin III');
+  assert.equal(exact('Marvin Harrison'), 'Marvin Harrison Jr.');
 });
 
-test('understands nicknames', () => {
-  assert.equal(resolved('Johnny Football'), 'Johnny Manziel');
-  assert.equal(resolved('famous jameis'), 'Jameis Winston');
+test('typos and sound-alikes ask "did you mean"', () => {
+  assert.deepEqual(suggests('bo nicks'), ['Bo Nix']);
+  assert.deepEqual(suggests('joe buro'), ['Joe Burrow']);
+  assert.deepEqual(suggests('Tua Tagovailo'), ['Tua Tagovailoa']);
+  assert.deepEqual(suggests('manzeil'), ['Johnny Manziel']);
+  assert.deepEqual(suggests('Mettenberger'), ['Zach Mettenberger']);
 });
 
-test('last name alone works when it is unique', () => {
-  assert.equal(resolved('burrow'), 'Joe Burrow');
-  assert.equal(resolved('Mettenberger'), 'Zach Mettenberger');
+test('nicknames ask "did you mean"', () => {
+  assert.deepEqual(suggests('Johnny Football'), ['Johnny Manziel']);
+  assert.deepEqual(suggests('megatron'), ['Calvin Johnson']);
 });
 
-test('same-name players are not guessed for you', () => {
-  const r = m.resolve('josh allen');
-  assert.equal(r.status, 'ambiguous');
-  assert.equal(r.options.length, 2);
+test('same-name players ask which one', () => {
+  assert.deepEqual(suggests('josh allen'), ['Josh Allen', 'Josh Allen']);
 });
 
-test('nonsense is unknown', () => {
-  assert.equal(resolved('zzqx'), 'unknown');
-});
-
-test('dropdown only shows names that match what was typed', () => {
-  const names = m.search('ja').map((p) => p.name);
-  assert.ok(names.length > 0);
-  for (const n of names) assert.match(n.toLowerCase(), /(^|[\s])ja/);
-  assert.deepEqual(m.search('j'), []); // one letter shows nothing
+test('nonsense and tiny inputs are unknown', () => {
+  assert.equal(exact('zzqx'), 'unknown');
+  assert.equal(exact('jo'), 'unknown');
+  assert.equal(exact('   '), 'empty');
 });

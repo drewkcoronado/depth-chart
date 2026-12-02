@@ -1,6 +1,6 @@
 # Depth Chart
 
-A daily college football rarity-trivia game. Five questions a day, 25 seconds each, three guesses.
+A daily college football rarity-trivia game. Seven rounds a day, a 25-second play clock each, three downs (guesses).
 Any correct player scores, but the rarer the name, the more points.
 
 ## Run it on your computer
@@ -21,7 +21,9 @@ Any correct player scores, but the rarer the name, the more points.
 
 | File | What it does |
 | --- | --- |
-| `src/main.js` | The game screen: timer, guesses, results |
-| `src/lib/matcher.js` | Autocorrect: typos, nicknames, the dropdown |
+| `src/main.js` | The game: rounds, play clock, downs, "did you mean", final depth chart |
+| `src/ui/playclock.js` | The LED play clock |
+| `src/ui/turf.js` | The painted field in the background |
+| `src/lib/matcher.js` | Autocorrect on Submit: typos, nicknames, "did you mean" |
 | `src/lib/rarity.js` | Turns fame into points and depth chart tiers |
-| `src/data/prototype.js` | The sample question (replaced by real data in step b) |
+| `src/data/sample.js` | 7 sample rounds (replaced by real data in step b) |

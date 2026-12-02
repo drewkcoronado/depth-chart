@@ -1,9 +1,10 @@
-// The autocorrect. Given every player in the database, it answers two questions:
-//   search(text)  -> which players to show in the dropdown while typing
-//   resolve(text) -> which single player the person meant when they press Enter
+// The autocorrect. It runs only when the player presses Submit, and answers:
+//   resolve(text) -> { status: 'exact', player }      typed the name exactly (ignoring case/punctuation)
+//                    { status: 'suggest', options }   "Did you mean…?" (typos, nicknames, last name only)
+//                    { status: 'unknown' }            no player close enough
+//                    { status: 'empty' }
 //
-// Important: the matcher searches ALL players, not just the correct answers,
-// so seeing a name in the dropdown never gives away that it's right.
+// It searches ALL players, not just correct answers, so a suggestion never gives away that it's right.
 
 import { normalize, soundKey, distance } from './normalize.js';
 
@@ -58,8 +59,10 @@ export function createMatcher(players, nicknames = {}) {
 
     for (const { player, forms } of entries) {
       let best = player.id === nickId ? 0 : Infinity;
+      let exact = false;
       for (const f of forms) {
-        if (f.compact === qCompact) { best = 0; break; }
+        if (f.compact === qCompact) { best = 0; exact = true; break; }
+        if (qCompact.length < 3) continue;
         if (limit && Math.abs(f.compact.length - qCompact.length) <= limit) {
           const d = distance(qCompact, f.compact);
           if (d <= limit) best = Math.min(best, 1 + d / 10);
@@ -79,7 +82,7 @@ export function createMatcher(players, nicknames = {}) {
           if (d <= limit) best = Math.min(best, 3.5 + d / 10);
         }
       }
-      if (best < Infinity) results.push({ player, q: best });
+      if (best < Infinity) results.push({ player, q: best, exact });
     }
 
     results.sort((a, b) => a.q - b.q || a.player.name.localeCompare(b.player.name));
@@ -87,28 +90,21 @@ export function createMatcher(players, nicknames = {}) {
   }
 
   return {
-    search(text, max = 6) {
-      const q = normalize(text);
-      if (q.replace(/ /g, '').length < 2) return [];
-      return rank(q).slice(0, max).map((r) => r.player);
-    },
-
-    // Returns { status: 'ok', player } | { status: 'ambiguous', options } | { status: 'unknown' } | { status: 'empty' }
     resolve(text) {
       const q = normalize(text);
       if (!q) return { status: 'empty' };
       const r = rank(q);
       if (!r.length) return { status: 'unknown' };
+
+      const exact = r.filter((x) => x.exact);
+      if (exact.length === 1) return { status: 'exact', player: exact[0].player };
+      if (exact.length > 1) return { status: 'suggest', options: exact.map((x) => x.player) }; // two "Josh Allen"s
+
       const [top, next] = r;
       const clearWinner =
-        !next ||
-        band(top.q) < band(next.q) ||
-        (band(top.q) === 1 && next.q - top.q >= 0.2);
-      if (clearWinner) return { status: 'ok', player: top.player };
-      return {
-        status: 'ambiguous',
-        options: r.filter((x) => band(x.q) === band(top.q)).slice(0, 6).map((x) => x.player),
-      };
+        !next || band(top.q) < band(next.q) || (band(top.q) === 1 && next.q - top.q >= 0.2);
+      const options = clearWinner ? [top] : r.filter((x) => band(x.q) === band(top.q)).slice(0, 3);
+      return { status: 'suggest', options: options.map((x) => x.player) };
     },
   };
 }
