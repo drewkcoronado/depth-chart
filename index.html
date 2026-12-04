@@ -27,17 +27,17 @@
       <!-- Start screen -->
       <section id="intro" class="sheet intro">
         <h1 class="intro-title">Name the guy nobody else remembers.</h1>
-        <p class="intro-lede">Seven rounds of college football. Any correct player scores, but the deeper you go on the depth chart, the more he's worth.</p>
+        <p class="intro-lede">Seven plays to go 100 yards. Every correct answer is a completed pass, and the deeper you go on the depth chart, the deeper the throw.</p>
         <ol class="rules">
           <li><span class="rule-n">25</span><span class="rule-t"><b>Seconds</b>on the play clock each round</span></li>
           <li><span class="rule-n">3</span><span class="rule-t"><b>Downs</b>to name a player who fits</span></li>
-          <li><span class="rule-n">100</span><span class="rule-t"><b>Points</b>for the deepest walk-on</span></li>
+          <li><span class="rule-n">100</span><span class="rule-t"><b>Yards</b>to the end zone</span></li>
         </ol>
         <div class="legend" aria-label="Depth chart tiers">
-          <div class="leg tier-starter"><b>Starter</b><span>1–25</span></div>
-          <div class="leg tier-second"><b>2nd String</b><span>26–50</span></div>
-          <div class="leg tier-third"><b>3rd String</b><span>51–75</span></div>
-          <div class="leg tier-walkon"><b>Walk-On</b><span>76–100</span></div>
+          <div class="leg tier-starter"><b>Starter</b><span>Short gain</span></div>
+          <div class="leg tier-second"><b>2nd String</b><span>7–12 yds</span></div>
+          <div class="leg tier-third"><b>3rd String</b><span>13–19 yds</span></div>
+          <div class="leg tier-walkon"><b>Walk-On</b><span>Deep shot</span></div>
         </div>
         <button class="btn go" id="startBtn" type="button">Kick off</button>
         <p class="fine">Sample questions while the real database is being built.</p>
@@ -45,6 +45,14 @@
 
       <!-- A round in progress -->
       <section id="play" class="play" hidden>
+        <div class="drive" id="drive" aria-live="polite">
+          <div class="drive-field" aria-hidden="true">
+            <span class="ez own"></span><span class="ez opp">TD</span>
+            <span class="drive-ball" id="driveBall"></span>
+          </div>
+          <p class="drive-text"><b id="driveSpot">Own 0</b> <span id="driveToGo">100 yards to go</span></p>
+        </div>
+
         <div class="clock" id="clock">
           <div class="clock-face" id="clockFace"></div>
           <span class="clock-l">Play clock</span>
@@ -55,6 +63,10 @@
             <span id="unit"></span>
             <span id="roundLabel"></span>
           </header>
+          <div class="replay" id="replay" hidden>
+            <canvas id="replayCanvas" aria-label="Replay of the play"></canvas>
+            <button class="replay-skip" id="skipBtn" type="button">Skip</button>
+          </div>
           <div class="card-body">
             <h2 class="prompt" id="prompt"></h2>
             <p class="detail" id="detail"></p>

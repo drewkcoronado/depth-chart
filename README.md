@@ -1,6 +1,7 @@
 # Depth Chart
 
 A daily college football rarity-trivia game. Seven rounds a day, a 25-second play clock each, three downs (guesses).
+Every correct answer is a completed pass: rarer answers gain more yards. Go 100 yards for a touchdown.
 Any correct player scores, but the rarer the name, the more points.
 
 ## Run it on your computer
@@ -23,6 +24,8 @@ Any correct player scores, but the rarer the name, the more points.
 | --- | --- |
 | `src/main.js` | The game: rounds, play clock, downs, "did you mean", final depth chart |
 | `src/ui/playclock.js` | The LED play clock |
+| `src/ui/playScene.js` | The broadcast-camera replay of each pass play |
+| `src/lib/drive.js` | Yards per answer, penalties, touchdowns |
 | `src/ui/turf.js` | The painted field in the background |
 | `src/lib/matcher.js` | Autocorrect on Submit: typos, nicknames, "did you mean" |
 | `src/lib/rarity.js` | Turns fame into points and depth chart tiers |

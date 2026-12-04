@@ -2,10 +2,12 @@ import './style.css';
 import { players, nicknames, questions } from './data/sample.js';
 import { createMatcher } from './lib/matcher.js';
 import { rarity, TIERS } from './lib/rarity.js';
+import { newDrive, runPlay, spotLabel, FIELD, TOUCHBACK } from './lib/drive.js';
 import { createPlayClock } from './ui/playclock.js';
+import { createPlayScene } from './ui/playScene.js';
 import { mountTurf } from './ui/turf.js';
 
-const ROUNDS = 7;
+const ROUNDS = Math.min(7, questions.length);
 const SECONDS = 25;
 const DOWNS = 3;
 const ORDINAL = ['1st', '2nd', '3rd'];
@@ -13,9 +15,10 @@ const ORDINAL = ['1st', '2nd', '3rd'];
 const matcher = createMatcher(players, nicknames);
 const $ = (id) => document.getElementById(id);
 const clock = createPlayClock($('clockFace'));
+const scene = createPlayScene($('replayCanvas'));
 mountTurf($('turf'));
 
-let game = null;   // { index, results: [], total }
+let game = null;   // { index, results: [], total, drive }
 let round = null;  // { q, downsUsed, tried, deadline, phase: 'guess' | 'confirm' | 'over' }
 let frame = 0;
 
@@ -28,10 +31,20 @@ function el(tag, cls, ...kids) {
 }
 const schools = (p) => p.schools.join(' · ');
 const show = (id) => ['intro', 'play', 'final'].forEach((s) => { $(s).hidden = s !== id; });
+const yardsText = (n) => `${n} ${Math.abs(n) === 1 ? 'yard' : 'yards'}`;
+
+// ---------- the drive tracker ----------
+function renderDrive() {
+  const ball = game.drive.ball;
+  $('driveBall').style.left = `${((ball + 10) / 120) * 100}%`;
+  $('driveSpot').textContent = spotLabel(ball);
+  const tds = game.drive.tds ? ` · ${game.drive.tds} TD` : '';
+  $('driveToGo').textContent = `${yardsText(FIELD - ball)} to the end zone${tds}`;
+}
 
 // ---------- game flow ----------
 function newGame() {
-  game = { index: 0, results: [], total: 0 };
+  game = { index: 0, results: [], total: 0, drive: newDrive() };
   $('scoreNum').textContent = '0';
   show('play');
   startRound();
@@ -49,11 +62,14 @@ function startRound() {
   $('guessForm').hidden = false;
   $('confirm').hidden = true;
   $('outcome').hidden = true;
+  $('replay').hidden = true;
+  $('clock').hidden = false;
   $('downs').hidden = false;
   $('card').classList.remove('missed');
   $('guessInput').value = '';
   say('');
   renderDowns();
+  renderDrive();
   window.scrollTo({ top: 0 });
   $('guessInput').focus();
   tick();
@@ -146,7 +162,7 @@ function takeGuess(player) {
   round.downsUsed += 1;
   renderDowns();
   $('guessInput').value = '';
-  if (round.downsUsed >= DOWNS) return endRound(null, 'downs', player);
+  if (round.downsUsed >= DOWNS) return endRound(null, 'downs');
   say(`${player.name} isn't on this depth chart. ${ORDINAL[round.downsUsed]} down.`, 'bad');
   const card = $('card');
   card.classList.remove('shake');
@@ -154,32 +170,62 @@ function takeGuess(player) {
   card.classList.add('shake');
 }
 
-// ---------- end of a round ----------
+// ---------- end of a round: run the play, then show the result ----------
 function endRound(hit, reason) {
   round.phase = 'over';
   cancelAnimationFrame(frame);
   $('guessForm').hidden = true;
   $('confirm').hidden = true;
   $('downs').hidden = true;
+  $('clock').hidden = true;
   say('');
 
   const tier = hit ? rarity.tier(hit.points) : null;
-  game.results.push({ q: round.q, player: hit?.player ?? null, points: hit?.points ?? 0, tier, reason });
+  const play = runPlay(game.drive, hit ? { points: hit.points } : { miss: reason });
+  const last = game.index === ROUNDS - 1;
+  game.results.push({ q: round.q, player: hit?.player ?? null, points: hit?.points ?? 0, tier, reason, play });
   game.total += hit?.points ?? 0;
   $('scoreNum').textContent = game.total;
+  if (!hit) $('card').classList.add('missed');
 
+  const lines = {
+    catch: [`${play.gain}-yard gain`.toUpperCase(), `${hit?.player.name} · ball on the ${spotLabel(play.to)}`],
+    td: [`${hit?.player.name}`.toUpperCase(), `${yardsText(play.gain)} to the house`],
+    incomplete: ['INCOMPLETE', 'Turnover on downs · no gain'],
+    penalty: ['DELAY OF GAME', play.gain ? `${yardsText(-play.gain)} back · ball on the ${spotLabel(play.to)}` : 'Nowhere to back up'],
+  }[play.type];
+
+  $('replay').hidden = false;
+  $('replay').scrollIntoView({ block: 'nearest' });
+  scene.play({
+    los: play.from,
+    gain: play.gain,
+    tier: tier?.key,
+    type: play.type,
+    side: game.index % 2 ? 1 : -1,
+    bug: `RD ${game.index + 1} · ${spotLabel(play.from).toUpperCase()}`,
+    headline: lines[0],
+    subline: lines[1],
+  }).then(() => showOutcome(hit, tier, play, reason, last));
+}
+
+function showOutcome(hit, tier, play, reason, last) {
+  renderDrive();
   const box = $('outcome');
   if (hit) {
+    const gained = play.td
+      ? `Touchdown! ${yardsText(play.gain)} to the end zone.${last ? '' : ` New drive from your own ${TOUCHBACK}.`}`
+      : `${yardsText(play.gain)} gained. Ball on the ${spotLabel(play.to)}.`;
     box.replaceChildren(
       el('div', `stamp tier-${tier.key}`, el('span', 'stamp-tier', tier.label), el('span', 'stamp-pts', `+${hit.points}`)),
       el('p', 'out-name', hit.player.name),
       el('p', 'out-school', schools(hit.player)),
+      el('p', `out-yards${play.td ? ' td' : ''}`, gained),
     );
   } else {
-    $('card').classList.add('missed');
     const [title, line] = reason === 'time'
-      ? ['Delay of game', 'The play clock hit zero.']
-      : ['Turnover on downs', 'Three downs, no correct answer.'];
+      ? ['Delay of game', play.gain ? `The play clock hit zero. ${yardsText(-play.gain)} back to the ${spotLabel(play.to)}.` : 'The play clock hit zero.']
+      : ['Turnover on downs', 'Three downs, no correct answer. Incomplete, no gain.'];
     box.replaceChildren(
       el('div', 'flag', flagSvg()),
       el('p', 'out-name', title),
@@ -187,8 +233,7 @@ function endRound(hit, reason) {
     );
   }
 
-  const last = game.index === ROUNDS - 1;
-  const next = el('button', 'btn go', last ? 'See your depth chart' : 'Next round');
+  const next = el('button', 'btn go', last ? 'See your depth chart' : 'Next play');
   next.type = 'button';
   next.addEventListener('click', () => {
     if (last) return showFinal();
@@ -197,8 +242,10 @@ function endRound(hit, reason) {
   });
   box.append(next);
   box.hidden = false;
-  next.focus();
+  next.focus({ preventScroll: true });
 }
+
+$('replay').addEventListener('click', () => scene.skip());
 
 function flagSvg() {
   // A thrown penalty flag: yellow cloth with a fold, weighted knot at one corner.
@@ -221,22 +268,31 @@ function showFinal() {
   $('roundNum').textContent = `${ROUNDS}/${ROUNDS}`;
   const box = $('final');
   const hits = game.results.filter((r) => r.player);
-  const walkOns = hits.filter((r) => r.tier.key === 'walkon').length;
+  const { tds, ball } = game.drive;
+  const yards = game.results.reduce((sum, r) => sum + r.play.gain, 0);
 
   const head = el('header', 'final-head',
     el('div', '', el('p', 'final-kicker', 'Final'), el('h1', 'final-title', 'Your depth chart')),
-    el('div', 'final-score', el('span', 'final-num', String(game.total)), el('span', 'final-of', `of ${ROUNDS * 100}`)),
+    el('div', 'final-score', el('span', 'final-num', String(game.total)), el('span', 'final-of', `points of ${ROUNDS * 100}`)),
   );
 
+  const driveLine = tds
+    ? el('div', 'final-drive td', el('b', '', tds > 1 ? `${tds} touchdowns` : 'Touchdown'), el('span', '', `${yardsText(yards)} of offense`))
+    : el('div', 'final-drive', el('b', '', `Drive ended on the ${spotLabel(ball)}`), el('span', '', `${yardsText(FIELD - ball)} short of the end zone`));
+
   const table = el('table', 'chart');
-  const thead = el('thead', '', el('tr', '', el('th', 'pos', 'Round'), ...TIERS.map((t) => el('th', `tcol tier-${t.key}`, t.short))));
+  const thead = el('thead', '', el('tr', '', el('th', 'pos', 'Play'), ...TIERS.map((t) => el('th', `tcol tier-${t.key}`, t.short))));
   const tbody = el('tbody');
   game.results.forEach((r, i) => {
+    const gain = r.play.type === 'td' ? `TD, ${yardsText(r.play.gain)}`
+      : r.play.type === 'catch' ? `+${yardsText(r.play.gain)}`
+      : r.play.type === 'penalty' ? `Delay of game${r.play.gain ? `, ${r.play.gain} yds` : ''}`
+      : 'Incomplete';
     const who = r.player
       ? el('span', 'row-name', r.player.name)
       : el('span', 'row-name none', r.reason === 'time' ? 'Delay of game' : 'Turnover on downs');
     const tr = el('tr', r.player ? '' : 'miss',
-      el('td', 'pos', el('span', 'row-unit', `${i + 1} · ${r.q.unit}`), who));
+      el('td', 'pos', el('span', 'row-unit', `${i + 1} · ${r.q.unit}`), who, el('span', `row-gain${r.play.td ? ' td' : ''}`, r.player ? gain : r.play.type === 'penalty' && r.play.gain ? `${r.play.gain} yds` : 'No gain')));
     for (const t of TIERS) {
       const td = el('td', `tcol tier-${t.key}`);
       if (r.tier?.key === t.key) td.append(el('span', 'dot', String(r.points)));
@@ -257,10 +313,11 @@ function showFinal() {
 
   box.replaceChildren(
     head,
+    driveLine,
     el('div', 'chart-wrap', table),
     el('p', 'final-tally', hits.length
-      ? `${hits.length} of ${ROUNDS} answered: ${tally}.${walkOns ? '' : ' No walk-ons this time.'}`
-      : 'No correct answers this time. The bench is deep; try again.'),
+      ? `${hits.length} of ${ROUNDS} completed: ${tally}.`
+      : 'No completions this time. The bench is deep; try again.'),
     again,
   );
   window.scrollTo({ top: 0 });
