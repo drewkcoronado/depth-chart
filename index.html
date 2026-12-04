@@ -5,7 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#101511" />
     <title>Depth Chart</title>
-    <meta name="description" content="A daily college football rarity trivia game. Name the players nobody else remembers." />
+    <meta name="description" content="A daily college football trivia game. Seven plays to go 100 yards: name the players nobody else remembers." />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <meta property="og:title" content="Depth Chart" />
+    <meta property="og:description" content="Daily college football trivia. The rarer your answer, the deeper the throw. Can you go 100 yards?" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Big+Shoulders+Display:wght@700;800;900&family=Permanent+Marker&display=swap" rel="stylesheet" />
@@ -26,7 +31,11 @@
     <main class="wrap">
       <!-- Start screen -->
       <section id="intro" class="sheet intro">
-        <h1 class="intro-title">Name the guy nobody else remembers.</h1>
+        <div class="hero">
+          <canvas id="heroCanvas" aria-hidden="true"></canvas>
+          <h1 class="intro-title">Name the guy nobody else remembers.</h1>
+        </div>
+        <div class="intro-body">
         <p class="intro-lede">Seven plays to go 100 yards. Every correct answer is a completed pass, and the deeper you go on the depth chart, the deeper the throw.</p>
         <ol class="rules">
           <li><span class="rule-n">25</span><span class="rule-t"><b>Seconds</b>on the play clock each round</span></li>
@@ -41,6 +50,7 @@
         </div>
         <button class="btn go" id="startBtn" type="button">Kick off</button>
         <p class="fine">Sample questions while the real database is being built.</p>
+        </div>
       </section>
 
       <!-- A round in progress -->

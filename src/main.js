@@ -3,6 +3,7 @@ import { players, nicknames, questions } from './data/sample.js';
 import { createMatcher } from './lib/matcher.js';
 import { rarity, TIERS } from './lib/rarity.js';
 import { newDrive, runPlay, spotLabel, FIELD, TOUCHBACK } from './lib/drive.js';
+import { projectField, percentile, histogram, answerShare, shareLabel } from './lib/compare.js';
 import { createPlayClock } from './ui/playclock.js';
 import { createPlayScene } from './ui/playScene.js';
 import { mountTurf } from './ui/turf.js';
@@ -17,6 +18,12 @@ const $ = (id) => document.getElementById(id);
 const clock = createPlayClock($('clockFace'));
 const scene = createPlayScene($('replayCanvas'));
 mountTurf($('turf'));
+
+// The start screen shows the broadcast view frozen at the snap.
+const hero = createPlayScene($('heroCanvas'));
+const heroShot = () => hero.still({ los: 35, gain: 12, tier: 'second', type: 'catch', side: -1, pull: 9 });
+heroShot();
+document.fonts?.ready.then(heroShot);
 
 let game = null;   // { index, results: [], total, drive }
 let round = null;  // { q, downsUsed, tried, deadline, phase: 'guess' | 'confirm' | 'over' }
@@ -157,7 +164,7 @@ function takeGuess(player) {
   round.tried.push(player.id);
 
   const answer = round.q.answers[player.id];
-  if (answer) return endRound({ player, points: rarity.points(answer) });
+  if (answer) return endRound({ player, points: rarity.points(answer, round.q) });
 
   round.downsUsed += 1;
   renderDowns();
@@ -220,6 +227,7 @@ function showOutcome(hit, tier, play, reason, last) {
       el('div', `stamp tier-${tier.key}`, el('span', 'stamp-tier', tier.label), el('span', 'stamp-pts', `+${hit.points}`)),
       el('p', 'out-name', hit.player.name),
       el('p', 'out-school', schools(hit.player)),
+      el('p', 'out-share', `${shareLabel(answerShare(round.q, hit.player.id))} would name him.`),
       el('p', `out-yards${play.td ? ' td' : ''}`, gained),
     );
   } else {
@@ -302,23 +310,60 @@ function showFinal() {
   });
   table.append(thead, tbody);
 
+  // How you compare (projected crowd until real scores are collected)
+  const max = ROUNDS * 100;
+  const field = projectField(questions.slice(0, ROUNDS));
+  const pct = percentile(field, game.total);
+  const bins = histogram(field, 50, max);
+  const tallest = Math.max(...bins.map((b) => b.n));
+  const yourBin = Math.min(bins.length - 1, Math.floor(game.total / 50));
+  const dist = el('div', 'dist', ...bins.map((b, i) => {
+    const col = el('div', `dist-col${i === yourBin ? ' you' : ''}`);
+    col.style.setProperty('--h', `${Math.max(3, (b.n / tallest) * 100)}%`);
+    return col;
+  }));
+  const compare = el('section', 'compare',
+    el('p', 'compare-big', el('b', '', `Better than ${pct}%`), ' of players'),
+    dist,
+    el('div', 'dist-axis', el('span', '', '0'), el('span', '', String(max / 2)), el('span', '', String(max))),
+    el('p', 'compare-note', 'Projected from how often each answer gets named. Real player scores replace this once the game is live.'),
+  );
+
+  const SQUARE = { starter: '⬜', second: '🟦', third: '🟪', walkon: '🟧' };
+  const shareText = [
+    `Depth Chart 🏈 ${game.total}/${max}`,
+    game.results.map((r) => (r.tier ? SQUARE[r.tier.key] : '⬛')).join(''),
+    `${tds ? (tds > 1 ? `${tds} TDs · ` : 'Touchdown · ') : ''}Better than ${pct}% of players`,
+  ].join('\n');
+  const share = el('button', 'btn go share', 'Share result');
+  share.type = 'button';
+  share.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(shareText);
+      share.textContent = 'Copied! Paste it anywhere';
+    } catch {
+      share.replaceWith(el('textarea', 'share-text', shareText));
+    }
+  });
+
   const tally = TIERS.map((t) => ({ t, n: hits.filter((r) => r.tier.key === t.key).length }))
     .filter((x) => x.n)
     .map((x) => `${x.n} ${x.n === 1 ? x.t.label : x.t.plural}`)
     .join(', ');
 
-  const again = el('button', 'btn go', 'Play again');
+  const again = el('button', 'btn go ghost-dark', 'Play again');
   again.type = 'button';
   again.addEventListener('click', newGame);
 
   box.replaceChildren(
     head,
+    compare,
     driveLine,
     el('div', 'chart-wrap', table),
     el('p', 'final-tally', hits.length
       ? `${hits.length} of ${ROUNDS} completed: ${tally}.`
       : 'No completions this time. The bench is deep; try again.'),
-    again,
+    el('div', 'final-actions', share, again),
   );
   window.scrollTo({ top: 0 });
 }

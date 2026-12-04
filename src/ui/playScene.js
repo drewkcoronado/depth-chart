@@ -10,9 +10,10 @@ const FAR = 80;       // or farther than this
 const CAM = { back: 10.5, h: 7 };
 
 const TEAM = {
-  o: { jersey: '#9e1b32', trim: '#ffffff', pants: '#ebe6da', helmet: '#cfd2d6', mark: '#9e1b32', num: '#ffffff' },
-  d: { jersey: '#f4f4f1', trim: '#16294f', pants: '#16294f', helmet: '#16294f', mark: '#c9ced8', num: '#16294f' },
+  o: { jersey: '#9e1b32', trim: '#ffffff', pants: '#ebe6da', stripe: '#9e1b32', sock: '#9e1b32', helmet: '#d4d7db', mark: '#9e1b32', num: '#ffffff', glove: '#f2f2f2' },
+  d: { jersey: '#f4f4f1', trim: '#16294f', pants: '#16294f', stripe: '#ffffff', sock: '#16294f', helmet: '#16294f', mark: '#c9ced8', num: '#16294f', glove: '#16294f' },
 };
+const SKIN = ['#4a2e1c', '#5c3a24', '#7a4b2a', '#8d5524', '#a8693e', '#c68642', '#e0ac69', '#f1c27d'];
 const TIER_COLOR = { starter: '#6b746d', second: '#2463a6', third: '#a8327a', walkon: '#e8590c' };
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -122,10 +123,11 @@ function buildPlay(opts) {
 
   add('o', 7, qb, (t) => (Math.abs(t - tThrow) < 0.22 ? 'throw' : 'run'));
   add('o', 2, (t) => { const p = wr(t); return P(p.x, p.y, jump(t)); }, (t) => (td && t > tEnd ? 'celebrate' : t >= tCatch && type !== 'incomplete' ? 'carry' : t > tCatch - 0.3 && t < tCatch + 0.15 ? 'reach' : 'run'));
-  [-2, -1, 0, 1, 2].forEach((i, k) => add('o', [76, 64, 55, 68, 72][k], (t) => mix(P(los - 0.8, i * 1.3), P(los - 1.9, i * 1.4), ease(after(t) / 0.6))));
+  const line = (t) => (t < SNAP ? 'stance' : 'block');
+  [-2, -1, 0, 1, 2].forEach((i, k) => add('o', [76, 64, 55, 68, 72][k], (t) => mix(P(los - 0.8, i * 1.3), P(los - 1.9, i * 1.4), ease(after(t) / 0.6)), line));
   add('o', 24, (t) => mix(P(los - 5, -side * 1.7), P(los + 1.5, -side * 10), ease(after(t) / 1.7)));
   add('o', 11, (t) => P(los - 0.6 + Math.min(after(t) * 7.6, 30), -side * 17.5));
-  [-3.4, -1.2, 1.2, 3.4].forEach((y, k) => add('d', [90, 97, 93, 99][k], (t) => P(Math.max(los - 1.3, los + 0.9 - after(t) * 2.3), y * (1 - Math.min(after(t), 1) * 0.15))));
+  [-3.4, -1.2, 1.2, 3.4].forEach((y, k) => add('d', [90, 97, 93, 99][k], (t) => P(Math.max(los - 1.3, los + 0.9 - after(t) * 2.3), y * (1 - Math.min(after(t), 1) * 0.15)), line));
 
   const chase = (from, t, t0, rate, cap) => {
     const target = carrier(t) || ball(t);
@@ -160,7 +162,8 @@ function buildPlay(opts) {
   const focus = (t) => {
     if (type === 'penalty' || t < tThrow) return P(qbSet.x + 1.5, 0);
     if (t < tCatch + 0.05 || type === 'incomplete') { const b = ball(t); return P(b.x, b.y); }
-    return wr(t);
+    const w = wr(t), k = clamp((t - tCatch) / 0.6, 0, 1);
+    return P(w.x - 3.5 * k, w.y); // ease back so the ball carrier stays clear of the lower-third graphic
   };
 
   const losAt = (t) => (type === 'penalty' ? lerp(los, los + gain, ease((t - 1.6) / 0.6)) : los);
@@ -180,6 +183,18 @@ export function createPlayScene(canvas) {
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const CROWD = ['#9e1b32', '#ffffff', '#c9ccd1', '#6b1424', '#e9e4d8', '#9e1b32', '#2b3140'];
   for (let i = 0; i < 900; i++) crowd.push({ u: rand(), v: rand(), c: CROWD[Math.floor(rand() * CROWD.length)], a: 0.35 + rand() * 0.5 });
+
+  // fine grass texture, laid over the turf in screen space
+  const grass = document.createElement('canvas');
+  grass.width = grass.height = 96;
+  {
+    const g = grass.getContext('2d');
+    for (let i = 0; i < 1400; i++) {
+      g.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.09)';
+      g.fillRect(rand() * 96, rand() * 96, 1, 1 + rand() * 2);
+    }
+  }
+  const grassPattern = ctx.createPattern(grass, 'repeat');
 
   function resize() {
     const r = canvas.getBoundingClientRect();
@@ -282,12 +297,15 @@ export function createPlayScene(canvas) {
     }
     painted('DEPTH CHART', 105, 0, 6.5, 'up', '#ffffff');
     flat(los - 0.17, los + 0.17, -HALF, HALF, 'rgba(56,120,255,.9)'); // line of scrimmage
+    ctx.fillStyle = grassPattern; ctx.fillRect(0, hz, W, H - hz);
     // depth haze near the horizon
     const haze = ctx.createLinearGradient(0, hz, 0, hz + (H - hz) * 0.32);
     haze.addColorStop(0, 'rgba(18,23,34,.55)'); haze.addColorStop(1, 'rgba(18,23,34,0)');
     ctx.fillStyle = haze; ctx.fillRect(0, hz, W, (H - hz) * 0.32);
   }
 
+  // A football player, built up from the cleats: legs, pads and jersey, arms, helmet.
+  // Light comes from the stadium towers above and to the right.
   function drawPlayer(pl, pos, pose, phase, moving) {
     const p = project(pos.x, pos.y, 0);
     if (!p) return;
@@ -295,46 +313,102 @@ export function createPlayScene(canvas) {
     const fade = clamp((H + 6 - p.y) / 30, 0, 1);
     if (fade <= 0) return;
     ctx.globalAlpha = fade;
-    const s = p.s, T = TEAM[pl.team];
+    const s = p.s, T = TEAM[pl.team], skin = SKIN[(pl.num * 7) % SKIN.length];
     const x = p.x, by = p.y - (pos.z || 0) * s;
-    ctx.fillStyle = 'rgba(0,0,0,.28)';
-    ctx.beginPath(); ctx.ellipse(p.x, p.y, 0.48 * s, 0.13 * s, 0, 0, Math.PI * 2); ctx.fill();
-    const stride = moving ? Math.sin(phase) * 0.3 * s : 0;
-    ctx.lineCap = 'round';
-    // legs
-    ctx.strokeStyle = T.pants; ctx.lineWidth = 0.21 * s;
-    ctx.beginPath();
-    ctx.moveTo(x - 0.11 * s, by - 0.95 * s); ctx.lineTo(x - 0.13 * s + stride, by - 0.08 * s);
-    ctx.moveTo(x + 0.11 * s, by - 0.95 * s); ctx.lineTo(x + 0.13 * s - stride, by - 0.08 * s);
-    ctx.stroke();
-    ctx.fillStyle = '#111';
-    ctx.fillRect(x - 0.24 * s + stride, by - 0.12 * s, 0.22 * s, 0.12 * s);
-    ctx.fillRect(x + 0.02 * s - stride, by - 0.12 * s, 0.22 * s, 0.12 * s);
-    // arms
-    const sh = by - 1.6 * s;
-    const arm = (sx, hx, hy) => { ctx.beginPath(); ctx.moveTo(x + sx, sh); ctx.lineTo(hx, hy); ctx.stroke(); };
-    ctx.strokeStyle = T.jersey; ctx.lineWidth = 0.17 * s;
-    if (pose === 'throw') { arm(-0.38 * s, x - 0.5 * s, by - 1.2 * s); arm(0.38 * s, x + 0.25 * s, by - 2.35 * s); }
-    else if (pose === 'reach') { arm(-0.38 * s, x - 0.3 * s, by - 2.45 * s); arm(0.38 * s, x + 0.3 * s, by - 2.45 * s); }
-    else if (pose === 'celebrate') { arm(-0.38 * s, x - 0.55 * s, by - 2.4 * s); arm(0.38 * s, x + 0.55 * s, by - 2.4 * s); }
-    else if (pose === 'carry') { arm(-0.38 * s, x - 0.45 * s, by - 1.05 * s - stride * 0.4); arm(0.38 * s, x + 0.2 * s, by - 1.25 * s); }
-    else { arm(-0.38 * s, x - 0.46 * s, by - 1.05 * s - stride * 0.4); arm(0.38 * s, x + 0.46 * s, by - 1.05 * s + stride * 0.4); }
-    // torso with shoulder pads
+    const crouch = pose === 'stance' ? 0.5 : pose === 'block' ? 0.18 : 0;
+    const hipY = by - (0.98 - crouch * 0.55) * s;
+    const shY = by - (1.7 - crouch) * s;
+    const headY = by - (1.97 - crouch) * s;
+    const front = pl.team === 'd'; // the defense faces the camera
+
+    // shadow on the turf
+    ctx.fillStyle = 'rgba(0,0,0,.3)';
+    ctx.beginPath(); ctx.ellipse(p.x + 0.12 * s, p.y, 0.55 * s, 0.14 * s, 0, 0, Math.PI * 2); ctx.fill();
+
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    // legs: thigh in pants, shin in socks, cleats
+    for (const k of [-1, 1]) {
+      const ph = phase + (k > 0 ? Math.PI : 0);
+      const swing = moving ? Math.sin(ph) : 0;
+      const lift = moving ? Math.max(0, Math.cos(ph)) * 0.2 : 0;
+      const hip = { x: x + k * 0.13 * s, y: hipY };
+      let foot, knee;
+      if (pose === 'stance') {
+        foot = { x: x + k * 0.36 * s, y: by };
+        knee = { x: x + k * 0.38 * s, y: by - 0.42 * s };
+      } else {
+        foot = { x: x + k * 0.15 * s + swing * 0.3 * s, y: by - lift * s };
+        knee = { x: (hip.x + foot.x) / 2 + swing * 0.05 * s + k * 0.02 * s, y: (hip.y + foot.y) / 2 - lift * 0.35 * s };
+      }
+      ctx.strokeStyle = T.pants; ctx.lineWidth = 0.25 * s;
+      ctx.beginPath(); ctx.moveTo(hip.x, hip.y); ctx.lineTo(knee.x, knee.y); ctx.stroke();
+      ctx.strokeStyle = T.stripe; ctx.lineWidth = 0.05 * s;
+      ctx.beginPath(); ctx.moveTo(hip.x + k * 0.1 * s, hip.y); ctx.lineTo(knee.x + k * 0.09 * s, knee.y); ctx.stroke();
+      ctx.strokeStyle = T.sock; ctx.lineWidth = 0.17 * s;
+      ctx.beginPath(); ctx.moveTo(knee.x, knee.y + 0.06 * s); ctx.lineTo(foot.x, foot.y - 0.08 * s); ctx.stroke();
+      ctx.fillStyle = '#121212';
+      ctx.beginPath(); ctx.ellipse(foot.x, foot.y - 0.05 * s, 0.13 * s, 0.07 * s, 0, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // arms (drawn before the torso so the shoulders sit on top)
+    const arm = (side, hx, hy) => {
+      const sx = x + side * 0.42 * s, sy = shY + 0.12 * s;
+      const ex = (sx + hx) / 2 + side * 0.08 * s, ey = (sy + hy) / 2;
+      ctx.strokeStyle = skin; ctx.lineWidth = 0.14 * s;
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.lineTo(hx, hy); ctx.stroke();
+      ctx.strokeStyle = T.jersey; ctx.lineWidth = 0.2 * s; // short sleeve
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(lerp(sx, ex, 0.45), lerp(sy, ey, 0.45)); ctx.stroke();
+      ctx.fillStyle = T.glove; ctx.beginPath(); ctx.arc(hx, hy, 0.085 * s, 0, Math.PI * 2); ctx.fill();
+    };
+    const stride = moving ? Math.sin(phase) * 0.22 * s : 0;
+    if (pose === 'stance') { arm(-1, x - 0.2 * s, by - 0.05 * s); arm(1, x + 0.45 * s, hipY + 0.2 * s); }
+    else if (pose === 'block') { arm(-1, x - 0.26 * s, shY + 0.32 * s); arm(1, x + 0.26 * s, shY + 0.32 * s); }
+    else if (pose === 'throw') { arm(-1, x - 0.48 * s, shY + 0.45 * s); arm(1, x + 0.3 * s, headY - 0.38 * s); }
+    else if (pose === 'reach' || pose === 'celebrate') { arm(-1, x - 0.34 * s, headY - 0.5 * s); arm(1, x + 0.34 * s, headY - 0.5 * s); }
+    else if (pose === 'carry') { arm(-1, x - 0.5 * s, hipY - 0.05 * s - stride * 0.4); arm(1, x + 0.18 * s, shY + 0.42 * s); }
+    else { arm(-1, x - 0.5 * s, hipY + 0.02 * s - stride * 0.5); arm(1, x + 0.5 * s, hipY + 0.02 * s + stride * 0.5); }
+
+    // torso: jersey over shoulder pads
     ctx.fillStyle = T.jersey;
     ctx.beginPath();
-    ctx.moveTo(x - 0.46 * s, by - 1.72 * s); ctx.lineTo(x + 0.46 * s, by - 1.72 * s);
-    ctx.lineTo(x + 0.3 * s, by - 0.9 * s); ctx.lineTo(x - 0.3 * s, by - 0.9 * s); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = T.trim; ctx.fillRect(x - 0.46 * s, by - 1.72 * s, 0.92 * s, 0.09 * s);
-    if (s > 15) {
-      ctx.fillStyle = T.num; ctx.font = `800 ${Math.round(0.5 * s)}px "Big Shoulders Display", sans-serif`;
+    ctx.moveTo(x - 0.33 * s, hipY + 0.02 * s);
+    ctx.lineTo(x - 0.4 * s, shY + 0.3 * s);
+    ctx.quadraticCurveTo(x - 0.56 * s, shY + 0.02 * s, x - 0.3 * s, shY - 0.04 * s);
+    ctx.lineTo(x + 0.3 * s, shY - 0.04 * s);
+    ctx.quadraticCurveTo(x + 0.56 * s, shY + 0.02 * s, x + 0.4 * s, shY + 0.3 * s);
+    ctx.lineTo(x + 0.33 * s, hipY + 0.02 * s);
+    ctx.closePath(); ctx.fill();
+    const shade = ctx.createLinearGradient(x - 0.5 * s, 0, x + 0.5 * s, 0);
+    shade.addColorStop(0, 'rgba(0,0,0,.26)'); shade.addColorStop(0.55, 'rgba(0,0,0,0)'); shade.addColorStop(1, 'rgba(255,255,255,.12)');
+    ctx.fillStyle = shade; ctx.fill();
+    ctx.fillStyle = T.trim; // shoulder stripes
+    ctx.fillRect(x - 0.47 * s, shY + 0.07 * s, 0.14 * s, 0.05 * s);
+    ctx.fillRect(x + 0.33 * s, shY + 0.07 * s, 0.14 * s, 0.05 * s);
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(x - 0.33 * s, hipY - 0.02 * s, 0.66 * s, 0.06 * s); // belt
+    if (s > 13) {
+      ctx.fillStyle = T.num; ctx.font = `800 ${Math.round(0.48 * s)}px "Big Shoulders Display", sans-serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(String(pl.num), x, by - 1.3 * s);
+      ctx.fillText(String(pl.num), x, (shY + hipY) / 2 + 0.04 * s);
     }
-    // helmet
-    const hy = by - 1.98 * s;
-    ctx.fillStyle = T.helmet; ctx.beginPath(); ctx.arc(x, hy, 0.27 * s, 0, Math.PI * 2); ctx.fill();
-    if (pl.team === 'o') { ctx.fillStyle = T.mark; ctx.fillRect(x - 0.045 * s, hy - 0.27 * s, 0.09 * s, 0.54 * s); }
-    else { ctx.strokeStyle = T.mark; ctx.lineWidth = 0.05 * s; ctx.beginPath(); ctx.moveTo(x - 0.2 * s, hy + 0.05 * s); ctx.lineTo(x + 0.2 * s, hy + 0.05 * s); ctx.moveTo(x - 0.16 * s, hy + 0.15 * s); ctx.lineTo(x + 0.16 * s, hy + 0.15 * s); ctx.stroke(); }
+
+    // neck and helmet
+    ctx.fillStyle = skin; ctx.fillRect(x - 0.09 * s, headY + 0.12 * s, 0.18 * s, 0.16 * s);
+    const hr = 0.27 * s;
+    const shell = ctx.createRadialGradient(x + 0.09 * s, headY - 0.1 * s, hr * 0.1, x, headY, hr * 1.1);
+    shell.addColorStop(0, 'rgba(255,255,255,.55)'); shell.addColorStop(0.35, T.helmet); shell.addColorStop(1, T.helmet);
+    ctx.fillStyle = T.helmet; ctx.beginPath(); ctx.ellipse(x, headY, hr, hr * 1.06, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = shell; ctx.fill();
+    if (front) {
+      ctx.fillStyle = skin; ctx.beginPath(); ctx.ellipse(x, headY + 0.07 * s, hr * 0.55, hr * 0.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = T.mark; ctx.lineWidth = Math.max(1, 0.035 * s);
+      ctx.beginPath();
+      ctx.moveTo(x - 0.17 * s, headY + 0.02 * s); ctx.lineTo(x + 0.17 * s, headY + 0.02 * s);
+      ctx.moveTo(x - 0.15 * s, headY + 0.12 * s); ctx.lineTo(x + 0.15 * s, headY + 0.12 * s);
+      ctx.moveTo(x, headY + 0.02 * s); ctx.lineTo(x, headY + 0.22 * s);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = T.mark; ctx.fillRect(x - 0.045 * s, headY - hr * 1.02, 0.09 * s, hr * 1.7);
+    }
     ctx.globalAlpha = 1;
   }
 
@@ -437,7 +511,10 @@ export function createPlayScene(canvas) {
     const fl = play.flag && play.flag(t);
     if (fl) items.push({ d: fl.x, draw: () => drawFlag(fl) });
     items.sort((a, c) => c.d - a.d).forEach((it) => it.draw());
-    drawBug();
+    const vig = ctx.createRadialGradient(W / 2, H * 0.55, H * 0.35, W / 2, H * 0.55, Math.max(W, H) * 0.85);
+    vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(0,0,0,.38)');
+    ctx.fillStyle = vig; ctx.fillRect(0, 0, W, H);
+    if (play.opts.bug) drawBug();
     drawBanner();
   }
 
@@ -477,5 +554,15 @@ export function createPlayScene(canvas) {
       });
     },
     skip() { if (done) finish(); },
+    // Draw the pre-snap formation without animating (used on the start screen).
+    still(opts) {
+      cancelAnimationFrame(raf);
+      play = buildPlay(opts);
+      t = 0;
+      const fo = play.focus(0);
+      cam.x = fo.x - CAM.back - (opts.pull || 0); cam.y = 0;
+      resize();
+      if (W) draw();
+    },
   };
 }

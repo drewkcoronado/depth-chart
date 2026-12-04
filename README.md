@@ -26,7 +26,8 @@ Any correct player scores, but the rarer the name, the more points.
 | `src/ui/playclock.js` | The LED play clock |
 | `src/ui/playScene.js` | The broadcast-camera replay of each pass play |
 | `src/lib/drive.js` | Yards per answer, penalties, touchdowns |
+| `src/lib/compare.js` | "Better than X% of players" chart (projected until real scores are collected) |
 | `src/ui/turf.js` | The painted field in the background |
 | `src/lib/matcher.js` | Autocorrect on Submit: typos, nicknames, "did you mean" |
-| `src/lib/rarity.js` | Turns fame into points and depth chart tiers |
+| `src/lib/rarity.js` | Points relative to each question's answers, and depth chart tiers |
 | `src/data/sample.js` | 7 sample rounds (replaced by real data in step b) |
