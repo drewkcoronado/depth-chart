@@ -18,6 +18,7 @@ const $ = (id) => document.getElementById(id);
 const clock = createPlayClock($('clockFace'));
 const scene = createPlayScene($('replayCanvas'));
 mountTurf($('turf'));
+document.body.dataset.screen = 'intro';
 
 // The start screen shows the broadcast view frozen at the snap.
 const hero = createPlayScene($('heroCanvas'));
@@ -37,7 +38,10 @@ function el(tag, cls, ...kids) {
   return n;
 }
 const schools = (p) => p.schools.join(' · ');
-const show = (id) => ['intro', 'play', 'final'].forEach((s) => { $(s).hidden = s !== id; });
+const show = (id) => {
+  ['intro', 'play', 'final'].forEach((s) => { $(s).hidden = s !== id; });
+  document.body.dataset.screen = id;
+};
 const yardsText = (n) => `${n} ${Math.abs(n) === 1 ? 'yard' : 'yards'}`;
 
 // ---------- the drive tracker ----------

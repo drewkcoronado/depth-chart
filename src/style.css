@@ -254,3 +254,24 @@ button { font: inherit; color: inherit; }
 .btn.ghost-dark:hover { background: #f2f4ef; }
 .share-text { grid-column: 1 / -1; width: 100%; min-height: 92px; font: 15px/1.4 var(--text); padding: 10px; border: 2px solid var(--ink); border-radius: 8px; }
 @media (max-width: 380px) { .final-actions { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- design critique fixes ---------- */
+/* nothing to show in the score bar before kickoff */
+body[data-screen='intro'] .bar-stats { visibility: hidden; }
+
+/* phones: a compact play clock keeps the question and answer box above the keyboard */
+@media (max-width: 600px) {
+  .clock { flex-direction: row; justify-content: center; gap: 10px; margin-bottom: 12px; }
+  .clock-face { padding: 7px 10px 6px; border-radius: 8px; }
+  .clock-face svg { width: 70px; }
+}
+
+/* laptops: use the width */
+@media (min-width: 900px) {
+  .bar-in, .wrap { max-width: 720px; }
+  .prompt { font-size: 46px; }
+  .replay canvas { height: 380px; }
+  .hero canvas { height: 380px; }
+  .card-body { padding: 26px 36px 30px; }
+  .card-top { padding-inline: 36px; }
+}
